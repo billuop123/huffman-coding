@@ -52,8 +52,9 @@ func printTable(table map[rune]int) {
 	for char, count := range table {
 		if char == 32 {
 			fmt.Printf("%s:\t%d\n", "SPACE", count)
+		} else {
+			fmt.Printf("%s:\t%d\n", string(char), count)
 		}
-		fmt.Printf("%s:\t%d\n", string(char), count)
 	}
 }
 
@@ -87,7 +88,7 @@ func generateCode(root *Node) map[rune]string {
 	var walk func(n *Node, prefix string)
 	codes := map[rune]string{}
 	walk = func(n *Node, prefix string) {
-		if root == nil {
+		if n == nil {
 			return
 		}
 		if n.isLeaf() {
@@ -165,14 +166,14 @@ func decodedToFile(decodedString string) {
 }
 
 func decodedString(encodedString string, encodedCode map[rune]string) string {
+	reverse := make(map[string]rune, len(encodedCode))
+	for ch, code := range encodedCode {
+		reverse[code] = ch
+	}
 	arr := strings.Split(encodedString, " ")
 	var builder strings.Builder
-	for _, val1 := range arr {
-		for rune, val2 := range encodedCode {
-			if val2 == val1 {
-				builder.WriteString(string(rune))
-			}
-		}
+	for _, val := range arr {
+		builder.WriteRune(reverse[val])
 	}
 	return builder.String()
 }
