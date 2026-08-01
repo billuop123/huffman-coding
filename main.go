@@ -3,6 +3,8 @@ package main
 import (
 	"container/heap"
 	"fmt"
+	"os"
+	"strings"
 )
 
 type Node struct {
@@ -41,9 +43,6 @@ func (pq *PriorityQueue) Pop() interface{} {
 func buildFreqTable(text string) map[rune]int {
 	freqTable := map[rune]int{}
 	for _, char := range text {
-		if char == 32 {
-			continue
-		}
 		freqTable[char] += 1
 	}
 	return freqTable
@@ -51,7 +50,10 @@ func buildFreqTable(text string) map[rune]int {
 
 func printTable(table map[rune]int) {
 	for char, count := range table {
-		fmt.Printf("%s:%d\n", string(char), count)
+		if char == 32 {
+			fmt.Printf("%s:\t%d\n", "SPACE", count)
+		}
+		fmt.Printf("%s:\t%d\n", string(char), count)
 	}
 }
 
@@ -119,10 +121,58 @@ func printCodes(code map[rune]string) {
 }
 
 func main() {
-	text := "This is the shit"
+	path := "./input.txt"
+	data, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	text := string(data)
+	fmt.Println(text)
 	table := buildFreqTable(text)
-	printTable(table)
 	root := buildHuffmanTree(table)
 	encodedCode := generateCode(root)
-	printCodes(encodedCode)
+	encodedString := encodeString(text, encodedCode)
+	encodedToFile(encodedString)
+	decodedString := decodedString(encodedString, encodedCode)
+	decodedToFile(decodedString)
+}
+
+func encodeString(s string, codes map[rune]string) string {
+	var builder strings.Builder
+	for _, char := range s {
+		value := codes[char]
+		builder.WriteString(value)
+		builder.WriteByte(' ')
+
+	}
+	return builder.String()
+}
+
+func encodedToFile(encodedString string) {
+	path := "./encodedValue.txt"
+	err := os.WriteFile(path, []byte(encodedString), 0o644)
+	if err != nil {
+		panic(err)
+	}
+}
+
+func decodedToFile(decodedString string) {
+	path := "./decodedValue.txt"
+	err := os.WriteFile(path, []byte(decodedString), 0o644)
+	if err != nil {
+		panic(err)
+	}
+}
+
+func decodedString(encodedString string, encodedCode map[rune]string) string {
+	arr := strings.Split(encodedString, " ")
+	var builder strings.Builder
+	for _, val1 := range arr {
+		for rune, val2 := range encodedCode {
+			if val2 == val1 {
+				builder.WriteString(string(rune))
+			}
+		}
+	}
+	return builder.String()
 }
