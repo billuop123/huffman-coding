@@ -132,8 +132,8 @@ func main() {
 	root := buildHuffmanTree(table)
 	encodedCode := generateCode(root)
 	encodedString := encodeString(text, encodedCode)
-	bytesss := encodeToBytes(text, encodedCode)
-	encodedToFile(bytesss)
+	encodedValue := encodeToBytes(text, encodedCode)
+	encodedToFile(encodedValue)
 	decodedString := decodedString(encodedString, encodedCode)
 	decodedToFile(decodedString)
 }
