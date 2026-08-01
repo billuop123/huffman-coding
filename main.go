@@ -128,12 +128,12 @@ func main() {
 		panic(err)
 	}
 	text := string(data)
-	fmt.Println(text)
 	table := buildFreqTable(text)
 	root := buildHuffmanTree(table)
 	encodedCode := generateCode(root)
 	encodedString := encodeString(text, encodedCode)
-	encodedToFile(encodedString)
+	bytesss := encodeToBytes(text, encodedCode)
+	encodedToFile(bytesss)
 	decodedString := decodedString(encodedString, encodedCode)
 	decodedToFile(decodedString)
 }
@@ -144,22 +144,48 @@ func encodeString(s string, codes map[rune]string) string {
 		value := codes[char]
 		builder.WriteString(value)
 		builder.WriteByte(' ')
-
 	}
 	return builder.String()
 }
 
-func encodedToFile(encodedString string) {
-	path := "./encodedValue.txt"
+func encodeToBytes(s string, codes map[rune]string) []byte {
+	var bits strings.Builder
+	var out []byte
+	for _, char := range s {
+		bits.WriteString(codes[char])
+	}
+	bitsStr := bits.String()
+	for i := 0; i < len(bitsStr); i += 8 {
+		start := i
+		end := start + 8
+		end = min(end, len(bitsStr))
+		chunk := bitsStr[start:end]
+		for len(chunk) < 8 {
+			chunk += "0"
+		}
+		var b byte
+		for _, bit := range chunk {
+			b <<= 1
+			if bit == '1' {
+				b |= 1
+			}
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+func decodedToFile(encodedString string) {
+	path := "./decodedValue.txt"
 	err := os.WriteFile(path, []byte(encodedString), 0o644)
 	if err != nil {
 		panic(err)
 	}
 }
 
-func decodedToFile(decodedString string) {
-	path := "./decodedValue.txt"
-	err := os.WriteFile(path, []byte(decodedString), 0o644)
+func encodedToFile(out []byte) {
+	path := "./encodedValue.txt"
+	err := os.WriteFile(path, out, 0o644)
 	if err != nil {
 		panic(err)
 	}
