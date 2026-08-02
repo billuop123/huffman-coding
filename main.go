@@ -2,6 +2,7 @@ package main
 
 import (
 	"container/heap"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"strings"
@@ -28,11 +29,11 @@ func (pq PriorityQueue) Less(i, j int) bool {
 }
 func (pq PriorityQueue) Swap(i, j int) { pq[i], pq[j] = pq[j], pq[i] }
 
-func (pq *PriorityQueue) Push(x interface{}) {
+func (pq *PriorityQueue) Push(x any) {
 	*pq = append(*pq, x.(*Node))
 }
 
-func (pq *PriorityQueue) Pop() interface{} {
+func (pq *PriorityQueue) Pop() any {
 	old := *pq
 	n := len(old)
 	item := old[n-1]
@@ -130,31 +131,23 @@ func main() {
 	text := string(data)
 	table := buildFreqTable(text)
 	root := buildHuffmanTree(table)
-	encodedCode := generateCode(root)
-	encodedString := encodeString(text, encodedCode)
-	encodedValue := encodeToBytes(text, encodedCode)
+	codes := generateCode(root)
+	encodedValue := encodeToBytes(text, codes)
 	encodedToFile(encodedValue)
-	decodedString := decodedString(encodedString, encodedCode)
-	decodedToFile(decodedString)
-}
-
-func encodeString(s string, codes map[rune]string) string {
-	var builder strings.Builder
-	for _, char := range s {
-		value := codes[char]
-		builder.WriteString(value)
-		builder.WriteByte(' ')
-	}
-	return builder.String()
+	outputString := decodeBytes(encodedValue, root)
+	decodedToFile(outputString)
 }
 
 func encodeToBytes(s string, codes map[rune]string) []byte {
 	var bits strings.Builder
-	var out []byte
 	for _, char := range s {
 		bits.WriteString(codes[char])
 	}
 	bitsStr := bits.String()
+	header := make([]byte, 4)
+	binary.BigEndian.PutUint32(header, uint32(len(bitsStr)))
+	var out []byte
+	out = append(out, header...)
 	for i := 0; i < len(bitsStr); i += 8 {
 		start := i
 		end := start + 8
@@ -175,6 +168,35 @@ func encodeToBytes(s string, codes map[rune]string) []byte {
 	return out
 }
 
+func decodeBytes(encodedByte []byte, root *Node) string {
+	node := root
+	var output strings.Builder
+	header := encodedByte[:4]
+	data := encodedByte[4:]
+	totalBits := binary.BigEndian.Uint32(header)
+	bitsRead := 0
+	for _, b := range data {
+		var bit byte
+		for i := 7; i >= 0; i-- {
+			if bitsRead == int(totalBits) {
+				break
+			}
+			bitsRead++
+			bit = b >> i & 1
+			if bit == 1 {
+				node = node.Right
+			} else {
+				node = node.Left
+			}
+			if node.isLeaf() {
+				output.WriteRune(node.Char)
+				node = root
+			}
+		}
+	}
+	return output.String()
+}
+
 func decodedToFile(encodedString string) {
 	path := "./decodedValue.txt"
 	err := os.WriteFile(path, []byte(encodedString), 0o644)
@@ -189,17 +211,4 @@ func encodedToFile(out []byte) {
 	if err != nil {
 		panic(err)
 	}
-}
-
-func decodedString(encodedString string, encodedCode map[rune]string) string {
-	reverse := make(map[string]rune, len(encodedCode))
-	for ch, code := range encodedCode {
-		reverse[code] = ch
-	}
-	arr := strings.Split(encodedString, " ")
-	var builder strings.Builder
-	for _, val := range arr {
-		builder.WriteRune(reverse[val])
-	}
-	return builder.String()
 }
