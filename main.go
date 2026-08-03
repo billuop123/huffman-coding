@@ -3,7 +3,6 @@ package main
 import (
 	"container/heap"
 	"encoding/binary"
-	"fmt"
 	"os"
 	"strings"
 )
@@ -49,16 +48,6 @@ func buildFreqTable(text string) map[rune]int {
 	return freqTable
 }
 
-func printTable(table map[rune]int) {
-	for char, count := range table {
-		if char == 32 {
-			fmt.Printf("%s:\t%d\n", "SPACE", count)
-		} else {
-			fmt.Printf("%s:\t%d\n", string(char), count)
-		}
-	}
-}
-
 func buildHuffmanTree(freq map[rune]int) *Node {
 	pq := make(PriorityQueue, 0, len(freq))
 	for ch, f := range freq {
@@ -101,25 +90,6 @@ func generateCode(root *Node) map[rune]string {
 	}
 	walk(root, "")
 	return codes
-}
-
-func printCalc(root *Node) {
-	if root == nil {
-		return
-	}
-	if root.Char == 0 {
-		fmt.Printf("Freq:%d\n", root.Freq)
-	} else {
-		fmt.Printf("Char:%c\tFreq:%d\n", root.Char, root.Freq)
-	}
-	printCalc(root.Left)
-	printCalc(root.Right)
-}
-
-func printCodes(code map[rune]string) {
-	for char, code := range code {
-		fmt.Printf("%c:\t%s\n", char, code)
-	}
 }
 
 func main() {
